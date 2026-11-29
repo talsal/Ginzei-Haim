@@ -30,7 +30,11 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'github-pages' || '' }}
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # ref: הענף עצמו (ולא ה-SHA של רגע ההפעלה). ריצה שחיכתה בתור (concurrency) אחרי ריצה אחרת צריכה את הנתונים העדכניים,
+      # אחרת ה-push שלה מתנגש בנתונים שהריצה הקודמת כבר דחפה והסנכרון נכשל ("הסנכרון נכשל" אצל הרב).
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v4
         with:
@@ -66,17 +70,33 @@ jobs:
 
       - name: שמירת הנתונים בריפו
         if: steps.sync.outputs.skip != 'true' || steps.media.outputs.changed == 'true'
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AUTO: "1"
         run: |
           if [ -n "$(git status --porcelain data/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/
             git commit -m "עדכון שיעורים אוטומטי"
-            # תהליך אחר (למשל העתקת הקבצים ל-R2) עשוי לדחוף ל-main באותו זמן: מושכים ומנסים שוב
+            # תהליך אחר (למשל העתקת הקבצים ל-R2, או אצוות ההעלאה הלילית) עשוי לדחוף לענף באותו זמן: מושכים ומנסים שוב.
+            # אם יש התנגשות בקבצי הנתונים (הם נוצרים אוטומטית, אי אפשר למזג אותם), מוותרים על הקומיט, מתחילים מהמצב העדכני ומריצים את הסנכרון מחדש.
             for i in 1 2 3 4; do
-              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && break
+              if git pull --rebase origin "${GITHUB_REF_NAME}" && git push; then break; fi
               [ "$i" = 4 ] && exit 1
+              git rebase --abort 2>/dev/null || true
+              git fetch origin "${GITHUB_REF_NAME}"
+              git reset --hard "origin/${GITHUB_REF_NAME}"
               sleep $((i * 5))
+              if [ -n "$YT_API_KEY" ]; then QUICK=0 node scripts/sync.mjs || true; fi
+              if [ -n "$R2_BUCKET" ]; then node scripts/media-import.mjs || git checkout -- data/ ; fi
+              git add data/
+              git commit -m "עדכון שיעורים אוטומטי" || break
             done
           else
             echo "אין שיעורים חדשים"
@@ -95,6 +115,23 @@ jobs:
         with:
           path: .
 
+      # הפרסום נכשל לפעמים בגלל תקלה רגעית של GitHub ("Fetching artifact metadata failed"). הנתונים כבר נשמרו בריפו, ולכן הבדיקה
+      # המהירה הבאה הייתה מדלגת והאתר נשאר מיושן עד סנכרון ידני. מנסים שוב עד 3 פעמים.
       - if: github.ref == 'refs/heads/main' && (steps.sync.outputs.skip != 'true' || steps.media.outputs.changed == 'true')
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure'
+        id: deployment2
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
+        run: sleep 60
+
+      - if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
         uses: actions/deploy-pages@v4
