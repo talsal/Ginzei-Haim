@@ -1194,9 +1194,6 @@ function getLessonParamFromModal(){
   if(currentSongIndex >= 0 && currentSongList[currentSongIndex]) return currentSongList[currentSongIndex].videoId;
   return null;
 }
-// קישור לשיתוף שיעור: הדף הסטטי של השיעור (/lesson/<id>/), שיש בו כותרת ותמונה ייחודיות לשיעור, כדי שבוואטסאפ ובשאר האפליקציות
-// הקישור יוצג עם שם השיעור (הדף הראשי נותן תצוגה כללית). משם יש כפתור לפתיחה בנגן של האתר.
-function lessonShareURL(id){ return window.location.origin + "/lesson/" + encodeURIComponent(id) + "/"; }
 function buildShareURL(){
   const params = new URLSearchParams();
   if(groupBy === "place") params.set("g", "place");
@@ -1208,6 +1205,14 @@ function buildShareURL(){
   if(id) params.set("v", id);
   const qs = params.toString();
   return window.location.pathname + (qs ? "?" + qs : "");
+}
+// קישור לשיתוף: דף השיעור הסטטי (עם כותרת השיעור והתמונה בתצוגה המקדימה בוואטסאפ), שמעביר מיד לנגן
+function buildSharePageURL(){
+  const id = getLessonParamFromModal();
+  if(!id) return window.location.origin + buildShareURL();
+  const params = new URLSearchParams(buildShareURL().split("?")[1] || "");
+  params.delete("v"); params.set("app", "1");
+  return window.location.origin + "/lesson/" + encodeURIComponent(id) + "/?" + params.toString();
 }
 // ---- היסטוריית מסכים, עבור כפתורי "המסך הקודם" / "המסך הבא" ----
 // כל מסך באתר הוא רשומה בהיסטוריה של הדפדפן. שומרים את מספר הרשומה (i) ואת המספר הגבוה ביותר (navMax),
@@ -1777,7 +1782,7 @@ function openModal(song, index = 0, list = [song], start = 0){
   } else loadVideo(song.play || song.videoId, start);
   updateNavButtons();
   if(!wasOpen && !restoringURL) pushPlaylistURL(true); else replaceSongURL();
-  const shareText = `${song.title}\n${lessonShareURL(song.videoId)}`;
+  const shareText = `${song.title}\n${buildSharePageURL()}`;
   whatsappBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
   const prevPos = lastPlayed && lastPlayed.videoId === song.videoId ? lastPlayed.position : 0;
   saveLastPlayed(song, currentPlaylistId);
@@ -1809,8 +1814,7 @@ function closeModal(fromHistory){
 modalClose.onclick = () => closeModal();
 $("modalBack").onclick = () => closeModal();
 copyLinkBtn.onclick = async () => {
-  const lessonId = getLessonParamFromModal();
-  const url = lessonId ? lessonShareURL(lessonId) : window.location.origin + buildShareURL();
+  const url = buildSharePageURL();
   try { await navigator.clipboard.writeText(url); }
   catch(e){
     const tmp = document.createElement("textarea");
