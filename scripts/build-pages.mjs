@@ -85,7 +85,7 @@ const PERSON = {
   knowsAbout: ["קבלה", "חכמת הקבלה", "כוונות התפילה"],
 };
 
-function page({ title, description, canonical, ogType = "website", image, ld = [], body, robots }){
+function page({ title, description, canonical, ogType = "website", image, ld = [], body, robots, ogTitle, ogDescription, head = "" }){
   const img = image || SITE + "/assets/og.jpg";
   return `<!DOCTYPE html>
 <html lang="he" dir="rtl">
@@ -99,11 +99,11 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ""}<link rel="canonica
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:locale" content="he_IL">
 <meta property="og:url" content="${esc(canonical)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:title" content="${esc(ogTitle || title)}">
+<meta property="og:description" content="${esc(ogDescription || description)}">
 <meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+${head}<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
 <link rel="stylesheet" href="/assets/static.css?v=2">
 ${ld.map(jsonLd).join("\n")}
@@ -219,6 +219,10 @@ ${nav}`;
     canonical: url,
     ogType: v.audioOnly ? "music.song" : "video.other",
     image: thumb,
+    ogTitle: v.title,
+    ogDescription: `${RABBI} שליט״א${main ? " · " + main.name : ""}`,
+    // קישור שיתוף (?app=1): מי שפותח אותו בדפדפן עובר מיד לנגן של האתר. וואטסאפ וגוגל לא מריצים JS ולכן רואים את התגיות
+    head: `<script>(function(){var q=new URLSearchParams(location.search);if(!q.has("app"))return;q.delete("app");q.set("v",${JSON.stringify(id)});location.replace("/?"+q.toString());})();</script>\n`,
     ld,
     body,
   });
