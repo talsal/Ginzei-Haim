@@ -58,9 +58,16 @@
   <button class="navbtn" id="backBtn" type="button" title="חזרה למסך הקודם"><span class="ar" aria-hidden="true">→</span> חזרה</button>
   <h1>ניהול קבצים · גנזי חיים</h1>
   <button class="ghost" id="syncBtn" type="button">🔄 סנכרון עכשיו</button>
+  <button class="ghost" id="contentBtn" type="button">📜 הודעות והקדשות</button>
   <a class="navbtn ghost" href="https://ginzei-haim.org/">🏠 לאתר</a>
 </header>
-<main>
+<main id="contentPane" hidden>
+  <div class="help">כאן עורכים את ההודעות, ההקדשות, סדר השיעורים וכפתור התרומה שמופיעים באתר. לחצו <b>שמירה</b> בסוף. השינוי מופיע באתר תוך כ-3 דקות. הודעה עם "עד תאריך" נעלמת לבד אחרי התאריך.</div>
+  <div id="cForm"></div>
+  <div class="btns"><button class="primary" id="cSave" type="button">שמירה</button> <button id="cBack" type="button">חזרה לשיעורים</button></div>
+  <div class="status" id="cStatus"></div>
+</main>
+<main id="lessonsPane">
   <div class="help">
     בלחיצה על <b>שינוי</b> אפשר גם לתקן את <b>תאריך</b> השיעור ואת <b>קישור הסרטון</b>. האתר מצמיד <b>לבד</b> קובץ שמע לשיעור, לפי השם שלו: התאריך בהתחלה והמקום בסוף, למשל
     <code>JH-26-11-18 Tfila - BVG.mp3</code>. אפשר לשים את הקובץ בכל תיקייה. בעריכה אפשר לבחור תיקייה מהרשימה (📁), ודף המקורות נבחר לבד לפי הקובץ.
@@ -331,6 +338,56 @@ $('syncBtn').onclick = function () {
     status(r.r === 'recent' ? 'סנכרון כבר רץ, ממתין לתוצאה...' : 'הסנכרון הופעל, ממתין לתוצאה...');
     syncResult(r.since, 0);
   }).catch(function (e) { status('הסנכרון לא הופעל: ' + e, 'err'); }).then(function () { setTimeout(function () { b.disabled = false; }, 60000); });
+};
+// ---- עריכת הודעות והקדשות ----
+var CC = null;
+function cInp(cls, i, f, v, ph, type) { return '<input type="' + (type || 'text') + '" data-c="' + cls + '" data-i="' + i + '" data-f="' + f + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '" style="width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin:2px 0">'; }
+function cArea(cls, i, f, v, ph) { return '<textarea data-c="' + cls + '" data-i="' + i + '" data-f="' + f + '" placeholder="' + esc(ph || '') + '" rows="3" style="width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin:2px 0">' + esc(v || '') + '</textarea>'; }
+function cRender() {
+  var h = '<h3>הודעות</h3>';
+  CC.announcements.forEach(function (a, i) {
+    h += '<div class="card">' + cInp('announcements', i, 'title', a.title, 'כותרת (לא חובה)') + cArea('announcements', i, 'text', a.text, 'תוכן ההודעה') +
+      'תאריך: ' + cInp('announcements', i, 'date', a.date, '', 'date') + 'עד תאריך (לא חובה): ' + cInp('announcements', i, 'until', a.until, '', 'date') +
+      '<button type="button" data-del="announcements" data-i="' + i + '">מחיקה</button></div>';
+  });
+  h += '<button type="button" data-add="announcements">+ הודעה חדשה</button><h3>סדר השיעורים</h3>';
+  CC.schedule.forEach(function (r, i) {
+    h += '<div class="card">' + cInp('schedule', i, 'title', r.title, 'שם השיעור') + cInp('schedule', i, 'day', r.day, 'יום (למשל יום א׳)') + cInp('schedule', i, 'time', r.time, 'שעה') + cInp('schedule', i, 'place', r.place, 'מקום') +
+      '<button type="button" data-del="schedule" data-i="' + i + '">מחיקה</button></div>';
+  });
+  h += '<button type="button" data-add="schedule">+ שיעור בסדר</button><h3>הקדשות</h3>';
+  CC.dedications.forEach(function (d, i) {
+    h += '<div class="card">' + cArea('dedications', i, 'text', d.text, 'לעילוי נשמת... / לרפואת...') + cInp('dedications', i, 'by', d.by, 'מי הקדיש (לא חובה)') +
+      'עד תאריך (לא חובה): ' + cInp('dedications', i, 'until', d.until, '', 'date') + '<button type="button" data-del="dedications" data-i="' + i + '">מחיקה</button></div>';
+  });
+  h += '<button type="button" data-add="dedications">+ הקדשה חדשה</button><h3>כפתור תרומה</h3><div class="card">' +
+    'קישור לדף התרומה (נדרים פלוס), מתחיל ב-https. ריק = אין כפתור באתר.' + cInp('donate', 0, 'url', CC.donate.url, 'https://...') +
+    cInp('donate', 0, 'title', CC.donate.title, 'כיתוב הכפתור') + cInp('donate', 0, 'text', CC.donate.text, 'שורה קטנה מתחת (לא חובה)') + '</div>';
+  $('cForm').innerHTML = h;
+}
+function cCollect() {
+  [].forEach.call($('cForm').querySelectorAll('[data-c]'), function (el) {
+    var c = el.getAttribute('data-c'), i = +el.getAttribute('data-i'), f = el.getAttribute('data-f');
+    if (c === 'donate') CC.donate[f] = el.value; else CC[c][i][f] = el.value;
+  });
+}
+$('cForm').addEventListener('click', function (ev) {
+  var t = ev.target; cCollect();
+  if (t.getAttribute('data-del')) { CC[t.getAttribute('data-del')].splice(+t.getAttribute('data-i'), 1); cRender(); }
+  if (t.getAttribute('data-add')) { var k = t.getAttribute('data-add'); CC[k].push(k === 'announcements' ? { date: new Date().toISOString().slice(0, 10) } : {}); cRender(); }
+});
+function cStatus(m, cls) { $('cStatus').textContent = m || ''; $('cStatus').className = 'status' + (cls ? ' ' + cls : ''); }
+$('contentBtn').onclick = function () {
+  $('lessonsPane').hidden = true; $('contentPane').hidden = false; cStatus('טוען...');
+  call('contentLoad').then(function (txt) {
+    CC = JSON.parse(txt); CC.announcements = CC.announcements || []; CC.schedule = CC.schedule || []; CC.dedications = CC.dedications || []; CC.donate = CC.donate || {};
+    cStatus(''); cRender();
+  }).catch(function (e) { cStatus('הטעינה נכשלה: ' + e, 'err'); });
+};
+$('cBack').onclick = function () { $('contentPane').hidden = true; $('lessonsPane').hidden = false; };
+$('cSave').onclick = function () {
+  cCollect(); cStatus('שומר...');
+  call('contentSave', JSON.stringify(CC)).then(function () { cStatus('✓ נשמר. יופיע באתר תוך כ-3 דקות.', 'ok'); }).catch(function (e) { cStatus('השמירה נכשלה: ' + e, 'err'); });
 };
 load();
 </script>
