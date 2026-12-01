@@ -214,6 +214,38 @@ function adminSave(key, id, value, title) {
   throw new Error('השמירה נכשלה, כדאי לנסות שוב');
 }
 
+// ---- הודעות, הקדשות, סדר שיעורים ותרומה (data/site-content.js) ----
+var CONTENT = 'data/site-content.js';
+
+function contentLoad(key) {
+  checkKey_(key);
+  return JSON.stringify(windowVar_(raw_(CONTENT), 'SITE_CONTENT'));
+}
+
+function contentSave(key, jsonText) {
+  checkKey_(key);
+  var c = JSON.parse(jsonText);
+  var out = {
+    announcements: (c.announcements || []).map(function (a) { return { title: String(a.title || '').slice(0, 80), text: String(a.text || '').slice(0, 800), date: String(a.date || '').slice(0, 10), until: String(a.until || '').slice(0, 10) }; }).filter(function (a) { return a.text; }),
+    schedule: (c.schedule || []).map(function (r) { return { day: String(r.day || '').slice(0, 30), time: String(r.time || '').slice(0, 30), title: String(r.title || '').slice(0, 80), place: String(r.place || '').slice(0, 60) }; }).filter(function (r) { return r.title; }),
+    dedications: (c.dedications || []).map(function (d) { return { text: String(d.text || '').slice(0, 500), by: String(d.by || '').slice(0, 120), until: String(d.until || '').slice(0, 10) }; }).filter(function (d) { return d.text; }),
+    donate: { url: String((c.donate || {}).url || '').trim().slice(0, 500), title: String((c.donate || {}).title || '').slice(0, 60), text: String((c.donate || {}).text || '').slice(0, 120) }
+  };
+  if (out.donate.url && !/^https:\/\//.test(out.donate.url)) throw new Error('קישור התרומה חייב להתחיל ב-https://');
+  var text = 'window.SITE_CONTENT = ' + JSON.stringify(out, null, 2) + ';\n';
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var r0 = gh_('get', 'contents/' + CONTENT + '?ref=main');
+    var body = { message: 'עדכון הודעות/הקדשות מדף הניהול', content: Utilities.base64Encode(text, Utilities.Charset.UTF_8), branch: 'main' };
+    if (r0.getResponseCode() === 200) body.sha = JSON.parse(r0.getContentText()).sha;
+    var r = gh_('put', 'contents/' + CONTENT, body);
+    var code = r.getResponseCode();
+    if (code === 200 || code === 201) return 'ok';
+    if (code !== 409 && code !== 422) throw new Error('השמירה נכשלה (' + code + ')');
+    Utilities.sleep(1500);
+  }
+  throw new Error('השמירה נכשלה, כדאי לנסות שוב');
+}
+
 // כפתור "סנכרון עכשיו". מחזיר את רגע ההפעלה כדי שהדף יוכל לעקוב אחרי הריצה (adminSyncResult)
 function adminSync(key) {
   checkKey_(key);

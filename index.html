@@ -956,6 +956,48 @@
   .views{white-space:nowrap;}
   /* תוויות קטנות (קבץ לפי, מיון): כהות ומודגשות לקריאות */
   .groupby > span, .pl-bar label, .sort-bar label{color:var(--text); font-weight:600;}
+
+  /* ---- הודעות, הקדשות ותרומות (data/site-content.js) ---- */
+  .layout{display:block;}
+  .side{max-width:900px; margin:10px auto 0; padding:0 16px;}
+  .side[hidden]{display:none;}
+  .side-card{
+    position:relative; background:var(--card); border:2px solid var(--accent2); border-radius:16px;
+    padding:4px 16px 14px; margin:0 0 12px;
+    box-shadow:0 0 0 4px var(--card), 0 0 0 5px var(--border), 0 6px 18px rgba(0,0,0,.18);
+  }
+  .side-card > summary{
+    cursor:pointer; list-style:none; text-align:center; font-weight:700; font-size:1.12rem; color:var(--accent2);
+    padding:10px 0; border-bottom:1px solid var(--border); margin-bottom:8px;
+  }
+  .side-card > summary::-webkit-details-marker{display:none;}
+  .side-card > summary::after{content:" ▾"; font-size:.85em;}
+  .side-card[open] > summary::after{content:" ▴";}
+  .side-item{padding:8px 0; border-bottom:1px dashed var(--border); line-height:1.55; font-size:1rem; white-space:pre-line;}
+  .side-item:last-child{border-bottom:0;}
+  .side-item b{display:block; color:var(--accent2); }
+  .side-item .si-date{font-size:.85rem; color:var(--muted);}
+  .side-item .si-by{display:block; font-size:.9rem; color:var(--muted);}
+  .ded-item{text-align:center; font-family:"Frank Ruhl Libre","David Libre",serif; font-size:1.08rem;}
+  .sched-row{display:flex; gap:8px; justify-content:space-between; padding:5px 0; border-bottom:1px dotted var(--border); font-size:.98rem;}
+  .sched-row:last-child{border-bottom:0;}
+  .sched-row .sr-when{white-space:nowrap; font-weight:700; color:var(--accent2);}
+  .sched-title{font-weight:700; margin:10px 0 2px; color:var(--accent2);}
+  .donate-wrap{max-width:900px; margin:12px auto 0; padding:0 16px; text-align:center;}
+  .donate-btn{
+    display:inline-flex; flex-direction:column; align-items:center; gap:2px; text-decoration:none;
+    background:var(--accent); color:#fff; border:2px solid var(--accent2); border-radius:14px; padding:10px 28px;
+    font-weight:700; font-size:1.15rem; box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  .donate-btn small{font-weight:400; font-size:.85rem; opacity:.9;}
+  .donate-btn:hover{filter:brightness(1.12);}
+  @media (min-width:1380px){
+    .layout{display:grid; grid-template-columns:260px minmax(0,1fr) 260px; gap:0 18px; align-items:start; padding:0 18px;}
+    .layout > main{grid-column:2; grid-row:1; min-width:0;}
+    #sideRight{grid-column:1; grid-row:1; position:sticky; top:66px; margin:10px 0 0; padding:0;}
+    #sideLeft{grid-column:3; grid-row:1; position:sticky; top:66px; margin:10px 0 0; padding:0;}
+    .side-card > summary{pointer-events:none;} .side-card > summary::after, .side-card[open] > summary::after{content:"";}
+  }
 </style>
 </head>
 <body>
@@ -984,6 +1026,8 @@
   <p class="stats" id="statsLine"></p>
 </header>
 
+<div class="layout">
+<aside class="side" id="sideRight" hidden aria-label="הודעות"></aside>
 <main id="main-content" tabindex="-1">
 
 <div class="intro">
@@ -993,6 +1037,8 @@
     בחרו נושא למטה, או חפשו שיעור בתיבת החיפוש. שיעורים חדשים מתווספים לאתר אוטומטית.
   </p>
 </div>
+
+<div class="donate-wrap" id="donateWrap" hidden></div>
 
 <div class="continue-row" id="continueRow"></div>
 
@@ -1065,6 +1111,8 @@
 </div>
 
 </main>
+<aside class="side" id="sideLeft" hidden aria-label="הקדשות"></aside>
+</div>
 
 <footer>
   <p class="about">גנזי חיים (Ginzei Haim) הוא אתר השיעורים של הרב יואל חקון (Rabbi Joel Hakoune): שיעורים בקבלה, בכוונות התפילה, בסעודה ובמועדי השנה. <a href="lessons/">רשימת כל הסדרות והשיעורים</a> · <a href="about/">אודות הרב יואל חקון</a></p>
@@ -1114,7 +1162,7 @@
 <script>
 // GitHub Pages שומר קבצים בזיכרון עד 10 דקות. מוסיפים לכתובת את הדקה הנוכחית, כדי ששיעור חדש יופיע מיד אחרי הפרסום.
 (function(){ var v = Math.floor(Date.now() / 60000);
-  document.write('<script src="data/lessons.js?v=' + v + '"><\/script><script src="data/media.js?v=' + v + '"><\/script>'); })();
+  document.write('<script src="data/lessons.js?v=' + v + '"><\/script><script src="data/media.js?v=' + v + '"><\/script><script src="data/site-content.js?v=' + v + '"><\/script>'); })();
 </script>
 <script>
 // ---- נתונים ----
@@ -1923,6 +1971,44 @@ if(location.hostname.endsWith("ginzei-haim.org")){
     if(n){ siteVisits = n; renderStats(); }
   }).catch(() => {});
 }
+</script>
+<script>
+// ---- הודעות, הקדשות, תוכנית שיעורים וכפתור תרומה (data/site-content.js, נערך מדף הניהול) ----
+(function(){
+  var C = window.SITE_CONTENT || {};
+  var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+  var today = new Date().toISOString().slice(0,10);
+  var fmt = function(d){ var p = String(d||"").slice(0,10).split("-"); return p.length === 3 ? p[2]+"."+p[1]+"."+p[0].slice(2) : ""; };
+  var wide = window.matchMedia && window.matchMedia("(min-width:1380px)").matches;
+  var anns = (C.announcements || []).filter(function(a){ return a && a.text && (!a.until || a.until >= today); });
+  var sched = (C.schedule || []).filter(function(r){ return r && r.title; });
+  var deds = (C.dedications || []).filter(function(d){ return d && d.text && (!d.until || d.until >= today); });
+  var right = document.getElementById("sideRight"), left = document.getElementById("sideLeft");
+  if(right && (anns.length || sched.length)){
+    var h = "";
+    anns.forEach(function(a){
+      h += '<div class="side-item">' + (a.title ? "<b>"+esc(a.title)+"</b>" : "") + esc(a.text) + (a.date ? '<span class="si-date">'+fmt(a.date)+"</span>" : "") + "</div>";
+    });
+    if(sched.length){
+      h += '<div class="sched-title">סדר השיעורים</div>' + sched.map(function(r){
+        return '<div class="sched-row"><span>'+esc(r.title)+(r.place?" · "+esc(r.place):"")+'</span><span class="sr-when">'+esc([r.day,r.time].filter(Boolean).join(" "))+"</span></div>";
+      }).join("");
+    }
+    right.innerHTML = '<details class="side-card"'+(wide?" open":"")+'><summary>📜 הודעות</summary>'+h+"</details>";
+    right.hidden = false;
+  }
+  if(left && deds.length){
+    left.innerHTML = '<details class="side-card"'+(wide?" open":"")+'><summary>🕯️ הקדשות</summary>' + deds.map(function(d){
+      return '<div class="side-item ded-item">'+esc(d.text)+(d.by?'<span class="si-by">'+esc(d.by)+"</span>":"")+"</div>";
+    }).join("") + "</details>";
+    left.hidden = false;
+  }
+  var D = C.donate, dw = document.getElementById("donateWrap");
+  if(dw && D && /^https:\/\//.test(D.url || "")){
+    dw.innerHTML = '<a class="donate-btn" href="'+esc(D.url)+'" target="_blank" rel="noopener">💝 '+esc(D.title || "תרומה")+(D.text?"<small>"+esc(D.text)+"</small>":"")+"</a>";
+    dw.hidden = false;
+  }
+})();
 </script>
 <script data-goatcounter="https://ginzei-haim.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
