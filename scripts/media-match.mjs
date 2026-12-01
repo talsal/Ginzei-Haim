@@ -10,6 +10,8 @@
 // PDF: דף המקורות האחרון שבאותה תיקייה של קובץ השמע, שהתאריך בשמו הוא עד יום השיעור
 //       (הרב ממשיך באותו דף כמה שיעורים, ומעלה דף חדש כשמתחילים נושא). אם אין כזה, ממשיכים את הדף של השיעור הקודם בסדרה.
 //       בבדיקה על השיעורים הקיימים: השמע נכון ב-100% מההתאמות, ה-PDF בכ-86%. לכן חשוב שיהיה תיקון ידני.
+// קובץ שהתאריך בשמו בעתיד (טעות הקלדה, למשל JH-26-12-30 במקום 26-11-30) לא נפסל: הוא מותאם לשיעור
+//       של אותו מקום מ-3 הימים האחרונים, באותו כלל של חד-משמעיות, ורק אם אין התאמה רגילה טובה יותר.
 // תיקון ידני תמיד גובר: data/media-overrides.json.
 
 import { readFileSync } from "node:fs";
@@ -18,6 +20,7 @@ import vm from "node:vm";
 const DAY = 864e5;
 const MAX_DAYS_BEFORE = 3;
 const REPORT_DAYS = 60;
+const FUTURE_RANK = 100;
 
 // תאריך השיעור: מהכותרת/שם הקובץ אם נמצא (v.date), אחרת יום הפרסום ביוטיוב
 const dateOf = (v) => (v.date || v.published || "").slice(0, 10);
@@ -41,7 +44,7 @@ export function fileCode(key) {
   return last.toUpperCase();
 }
 
-export function autoMatch({ files, have, lessonsPath, config, skip = new Set(), reserved = new Set(), dates = {} }) {
+export function autoMatch({ files, have, lessonsPath, config, skip = new Set(), reserved = new Set(), dates = {}, now = Date.now() }) {
   const ctx = { window: {} };
   vm.runInNewContext(readFileSync(lessonsPath, "utf8"), ctx);
   const { videos = {}, playlists = [] } = ctx.window.LESSONS_DATA;
@@ -55,6 +58,7 @@ export function autoMatch({ files, have, lessonsPath, config, skip = new Set(), 
     if (!seriesOf[id]) seriesOf[id] = pl;
   }
 
+  const isFuture = (k) => fileDate(k) > now + DAY;
   const dayOf = (id) => dates[id] || dateOf(videos[id]);
 
   const used = new Set(reserved);
@@ -70,8 +74,13 @@ export function autoMatch({ files, have, lessonsPath, config, skip = new Set(), 
   for (const id of lessons) {
     const place = placeOf[id];
     for (const k of mp3s) {
-      const d = Math.round((pub(id) - fileDate(k)) / DAY);
-      if (d < 0 || d > MAX_DAYS_BEFORE) continue;
+      let d = Math.round((pub(id) - fileDate(k)) / DAY);
+      if (isFuture(k)) {
+        // תאריך בעתיד = כנראה טעות הקלדה: רק שיעור טרי מאוד, ובדירוג נמוך מכל התאמה רגילה
+        const age = Math.round((now - pub(id)) / DAY);
+        if (age < 0 || age > MAX_DAYS_BEFORE) continue;
+        d = FUTURE_RANK + age;
+      } else if (d < 0 || d > MAX_DAYS_BEFORE) continue;
       const codePlace = codes[fileCode(k)];
       if (codePlace ? codePlace !== place : !!place && place !== "כללי") continue; // קוד לא מוכר: רק לשיעורים כלליים
       pairs.push({ id, k, d });
@@ -99,7 +108,8 @@ export function autoMatch({ files, have, lessonsPath, config, skip = new Set(), 
   for (const id of linked) {
     if (files[id].p && files[id].p.length) continue;
     const a = files[id].a;
-    const day = fileDate(a);
+    // קובץ עם תאריך בעתיד (טעות הקלדה): משתמשים בתאריך השיעור לבחירת דף המקורות
+    const day = isFuture(a) ? Date.parse(dayOf(id)) : fileDate(a);
     // דף המקורות האחרון באותה תיקייה שהתאריך שלו עד יום השיעור
     const latest = pdfs
       .filter((k) => dirOf(k) === dirOf(a) && fileDate(k) !== null && fileDate(k) <= day)
