@@ -105,7 +105,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ""}<link rel="canonica
 <meta name="twitter:card" content="summary_large_image">
 ${head}<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
-<link rel="stylesheet" href="/assets/static.css?v=2">
+<link rel="stylesheet" href="/assets/static.css?v=3">
 ${ld.map(jsonLd).join("\n")}
 </head>
 <body>
@@ -115,8 +115,8 @@ ${ld.map(jsonLd).join("\n")}
   <button type="button" class="sn-btn" onclick="history.forward()" title="קדימה למסך הבא">הבא <span class="sn-arrow" aria-hidden="true">←</span></button>
 </nav>
 <header class="top">
-  <a class="home" href="/"><img src="/assets/title.webp?v=3" alt="${SITE_NAME}" width="900" height="224"></a>
-  <p class="sub">שיעורי קבלה של ${RABBI}</p>
+  <a class="home" href="/"><img src="/assets/title.webp?v=3" alt="${SITE_NAME} – האתר הרשמי של שיעורי ${RABBI}" width="900" height="224"></a>
+  <p class="sub">האתר הרשמי של שיעורי ${RABBI}</p>
 </header>
 <main>
 ${body}
