@@ -13,6 +13,8 @@ Usage:  nightly-batch.py [--plan-only]
 Env:    GINZEI_WORK  folder with client_secret.json, token.json, state.json, settings.json, lessons-list.json
                      (default ~/dev/pilot2-tool). The uploader .mjs files are copied there from this folder.
         BATCH        lessons per night (default 18)
+        BATCH_DIR    reuse an existing download folder instead of ~/dev/ginzei-batch-<today>
+        NO_DOWNLOAD  upload-only: use only files already in BATCH_DIR, never download
         DEADLINE     stop downloading after this hour (default 9, local time)
 """
 import datetime, json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
@@ -24,7 +26,7 @@ DEADLINE = int(os.environ.get("DEADLINE", "9"))
 REPO = "talsal/ginzei-haim"
 PLAN_ONLY = "--plan-only" in sys.argv
 TODAY = datetime.date.today().isoformat()
-OUT = os.path.expanduser(f"~/dev/ginzei-batch-{TODAY}")
+OUT = os.path.expanduser(os.environ.get("BATCH_DIR") or f"~/dev/ginzei-batch-{TODAY}")  # BATCH_DIR: reuse an already-downloaded folder
 RABBI = "הרב יואל חקון"
 NO_SERIES = {"שיעורים נוספים"}
 
@@ -105,6 +107,19 @@ def pick():
 
 # ---------- 2. download ----------
 def fname(l): return l["title"].replace("/", "-").strip()
+def write_file_map(items):
+    """file-map.csv (basename,old lesson id) so the uploader matches by id, not by name.
+    Needed because titles containing "/" are saved with "-" and then no longer match by name."""
+    path = "file-map.csv"; rows = {}
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8").read().splitlines():
+            f, _, i = line.rpartition(",")
+            if f and i: rows[f.strip().strip('"').lower()] = (f.strip().strip('"'), i.strip().strip('"'))
+    for l in items:
+        n = fname(l) + ".mp4"; rows[n.lower()] = (n, l["id"])
+    with open(path, "w", encoding="utf-8") as fh:
+        for n, i in rows.values(): fh.write(f'"{n}",{i}\n')
+    log("file-map.csv:", len(items), "lessons mapped by id")
 def have(l): return os.path.exists(os.path.join(OUT, fname(l) + ".mp4"))
 def download(items):
     os.makedirs(OUT, exist_ok=True)
@@ -143,7 +158,13 @@ def main():
     log("=== nightly batch", TODAY, "work", WORK)
     items = pick()
     if PLAN_ONLY or not items: log("plan only" if PLAN_ONLY else "nothing to do"); return
-    download(items)
+    write_file_map(items)
+    if os.environ.get("NO_DOWNLOAD"):  # upload-only: use just the files already in BATCH_DIR, never download
+        missing = [l for l in items if not have(l)]
+        log("NO_DOWNLOAD: skipping", len(missing), "lessons without a file")
+        items = [l for l in items if have(l)]
+    else:
+        download(items)
     got = [l for l in items if have(l)]
     log("downloaded", len(got), "/", len(items))
     if not got: raise SystemExit("no files downloaded")
@@ -152,7 +173,16 @@ def main():
     code, out = run_tool("--dry-run", "--limit", "100")
     m = re.search(r"(\d+) קבצים מותאמים", out); matched = int(m.group(1)) if m else 0
     log("dry-run matched", matched, "exit", code)
-    if matched < len(got) - 1: raise SystemExit("matching too low: " + out[-400:])
+    # Files whose lesson is already matched to a video on the channel (e.g. the rabbi's own manual upload) are skipped by the
+    # uploader on purpose ("השיעור כבר הועלה או הותאם"); they are not a matching failure.
+    already = 0
+    try:
+        import csv
+        with open("report.csv", encoding="utf-8-sig") as fh:
+            already = sum(1 for r in csv.reader(fh) if len(r) > 4 and r[0].startswith("/") and "כבר הועלה או הותאם" in r[4])
+    except Exception: pass
+    if already: log("skipped (lesson already on the channel or matched to an existing video):", already)
+    if matched < len(got) - already - 1: raise SystemExit("matching too low: " + out[-400:])
     before = set(new_channel_videos())
     for attempt in range(3):
         code, out = run_tool("--limit", "100")
