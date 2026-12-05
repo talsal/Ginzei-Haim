@@ -14,6 +14,7 @@ Env:    GINZEI_WORK  folder with client_secret.json, token.json, state.json, set
                      (default ~/dev/pilot2-tool). The uploader .mjs files are copied there from this folder.
         BATCH        lessons per night (default 18)
         BATCH_DIR    reuse an existing download folder instead of ~/dev/ginzei-batch-<today>
+        NO_DOWNLOAD  upload-only: use only files already in BATCH_DIR, never download
         DEADLINE     stop downloading after this hour (default 9, local time)
 """
 import datetime, json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
@@ -158,7 +159,12 @@ def main():
     items = pick()
     if PLAN_ONLY or not items: log("plan only" if PLAN_ONLY else "nothing to do"); return
     write_file_map(items)
-    download(items)
+    if os.environ.get("NO_DOWNLOAD"):  # upload-only: use just the files already in BATCH_DIR, never download
+        missing = [l for l in items if not have(l)]
+        log("NO_DOWNLOAD: skipping", len(missing), "lessons without a file")
+        items = [l for l in items if have(l)]
+    else:
+        download(items)
     got = [l for l in items if have(l)]
     log("downloaded", len(got), "/", len(items))
     if not got: raise SystemExit("no files downloaded")
