@@ -2,6 +2,16 @@
  "_note": "נוצר אוטומטית. linked = שיעורים שקיבלו קבצים לפי שם הקובץ. unmatched = שיעורים מ-60 הימים האחרונים שעוד אין להם שמע.",
  "linked": [
   {
+   "id": "rss1fU9uPAQ",
+   "date": "2023-05-31",
+   "title": "שבועות תשפ״ג - אטב״ח בעיון - שיעור 14 - הלכה למעשה.",
+   "place": "בית וגן",
+   "a": "BVG Folder/Hagim/Shavuot/JH-23-05-31 Shavuot-Atbah-BVG.mp3",
+   "p": [
+    "BVG Folder/Hagim/Shavuot/JH-23-05-18 Shavuot-Atbah-Sidur.pdf"
+   ]
+  },
+  {
    "id": "rXCG5k74Qh0",
    "date": "2024-02-05",
    "title": "סדר כוונות התפילה - שיעור 02 - כריעות וזקיפות בסידור - מודים.",
@@ -9,6 +19,26 @@
    "a": "Mevo 76/Sidur/JH-24-02-05 Kuz-Sidur-Modim-MH.mp3",
    "p": [
     "Mevo 76/Sidur/JH-24-01-29 Kuz.pdf"
+   ]
+  },
+  {
+   "id": "9IcoXtWdWPc",
+   "date": "2024-07-23",
+   "title": "ראש השנה תשפ״ד - שיעור 07 - שופר - באהבה בסידור, חילוף שני...",
+   "place": "בית וגן",
+   "a": "BVG Folder/Hagim/Rosh Hashana/JH-24-07-23 RH-Shofar-Beahava Sidur-BVG.mp3",
+   "p": [
+    "BVG Folder/Hagim/Rosh Hashana/JH-24-07-23 RH - Shofar.pdf"
+   ]
+  },
+  {
+   "id": "A14A0IQEFls",
+   "date": "2025-03-26",
+   "title": "בית וגן - פסח בעיון - הגדה של פסח - שיעור 34 - חלק הסעודה - כוונות האכילה של אאע״ה.",
+   "place": "בית וגן",
+   "a": "BVG Folder/Hagim/Pessah/JH-25-03-26 Hagada-Seuda-AAAA-BVG.mp3",
+   "p": [
+    "BVG Folder/Hagim/Pessah/JH-25-03-18 Hagada - Cavanot HaAchila.pdf"
    ]
   },
   {
