@@ -13,6 +13,7 @@ Usage:  nightly-batch.py [--plan-only]
 Env:    GINZEI_WORK  folder with client_secret.json, token.json, state.json, settings.json, lessons-list.json
                      (default ~/dev/pilot2-tool). The uploader .mjs files are copied there from this folder.
         BATCH        lessons per night (default 18)
+        BATCH_DIR    reuse an existing download folder instead of ~/dev/ginzei-batch-<today>
         DEADLINE     stop downloading after this hour (default 9, local time)
 """
 import datetime, json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
@@ -24,7 +25,7 @@ DEADLINE = int(os.environ.get("DEADLINE", "9"))
 REPO = "talsal/ginzei-haim"
 PLAN_ONLY = "--plan-only" in sys.argv
 TODAY = datetime.date.today().isoformat()
-OUT = os.path.expanduser(f"~/dev/ginzei-batch-{TODAY}")
+OUT = os.path.expanduser(os.environ.get("BATCH_DIR") or f"~/dev/ginzei-batch-{TODAY}")  # BATCH_DIR: reuse an already-downloaded folder
 RABBI = "הרב יואל חקון"
 NO_SERIES = {"שיעורים נוספים"}
 
