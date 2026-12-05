@@ -166,7 +166,16 @@ def main():
     code, out = run_tool("--dry-run", "--limit", "100")
     m = re.search(r"(\d+) קבצים מותאמים", out); matched = int(m.group(1)) if m else 0
     log("dry-run matched", matched, "exit", code)
-    if matched < len(got) - 1: raise SystemExit("matching too low: " + out[-400:])
+    # Files whose lesson is already matched to a video on the channel (e.g. the rabbi's own manual upload) are skipped by the
+    # uploader on purpose ("השיעור כבר הועלה או הותאם"); they are not a matching failure.
+    already = 0
+    try:
+        import csv
+        with open("report.csv", encoding="utf-8-sig") as fh:
+            already = sum(1 for r in csv.reader(fh) if len(r) > 4 and r[0].startswith("/") and "כבר הועלה או הותאם" in r[4])
+    except Exception: pass
+    if already: log("skipped (lesson already on the channel or matched to an existing video):", already)
+    if matched < len(got) - already - 1: raise SystemExit("matching too low: " + out[-400:])
     before = set(new_channel_videos())
     for attempt in range(3):
         code, out = run_tool("--limit", "100")
