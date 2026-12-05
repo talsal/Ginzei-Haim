@@ -105,6 +105,19 @@ def pick():
 
 # ---------- 2. download ----------
 def fname(l): return l["title"].replace("/", "-").strip()
+def write_file_map(items):
+    """file-map.csv (basename,old lesson id) so the uploader matches by id, not by name.
+    Needed because titles containing "/" are saved with "-" and then no longer match by name."""
+    path = "file-map.csv"; rows = {}
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8").read().splitlines():
+            f, _, i = line.rpartition(",")
+            if f and i: rows[f.strip().strip('"').lower()] = (f.strip().strip('"'), i.strip().strip('"'))
+    for l in items:
+        n = fname(l) + ".mp4"; rows[n.lower()] = (n, l["id"])
+    with open(path, "w", encoding="utf-8") as fh:
+        for n, i in rows.values(): fh.write(f'"{n}",{i}\n')
+    log("file-map.csv:", len(items), "lessons mapped by id")
 def have(l): return os.path.exists(os.path.join(OUT, fname(l) + ".mp4"))
 def download(items):
     os.makedirs(OUT, exist_ok=True)
@@ -143,6 +156,7 @@ def main():
     log("=== nightly batch", TODAY, "work", WORK)
     items = pick()
     if PLAN_ONLY or not items: log("plan only" if PLAN_ONLY else "nothing to do"); return
+    write_file_map(items)
     download(items)
     got = [l for l in items if have(l)]
     log("downloaded", len(got), "/", len(items))
