@@ -2,6 +2,8 @@
 """Nightly migration batch: old channel (@hachiem.vehashalom) -> new channel (@ginzei-haim).
 
 Steps (each logged to <WORK>/nightly-YYYY-MM-DD.log):
+  0. FIRST: upload and publish whatever is already downloaded (every ~/dev/ginzei-batch-* folder).
+     Nothing new is downloaded while a downloaded lesson is still waiting.
   1. pick the next BATCH lessons that are not on the new channel yet AND whose series has an
      EXISTING rabbi playlist ("הרב יואל חקון - ..."). Lessons without one are skipped and listed.
   2. download them with yt-dlp (1080p, no cookies). When YouTube answers "not a bot", wait 45 min and retry.
@@ -12,12 +14,14 @@ Steps (each logged to <WORK>/nightly-YYYY-MM-DD.log):
 Usage:  nightly-batch.py [--plan-only]
 Env:    GINZEI_WORK  folder with client_secret.json, token.json, state.json, settings.json, lessons-list.json
                      (default ~/dev/pilot2-tool). The uploader .mjs files are copied there from this folder.
-        BATCH        lessons per night (default 18)
-        BATCH_DIR    reuse an existing download folder instead of ~/dev/ginzei-batch-<today>
-        NO_DOWNLOAD  upload-only: use only files already in BATCH_DIR, never download
+        BATCH        lessons per night (default 18); reduced when free disk space is low (keeps MIN_FREE_GB)
+        MIN_FREE_GB  free disk space to keep (default 15)
+        DELETE_AFTER_VERIFY  delete a download folder once every file in it is verified public (default: off)
+        BATCH_DIR    download into this folder instead of ~/dev/ginzei-batch-<today>
+        NO_DOWNLOAD  upload-only: handle what is already downloaded, never download
         DEADLINE     stop downloading after this hour (default 9, local time)
 """
-import datetime, json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
+import csv, datetime, glob, json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.expanduser(os.environ.get("GINZEI_WORK", "~/dev/pilot2-tool"))
@@ -29,6 +33,9 @@ TODAY = datetime.date.today().isoformat()
 OUT = os.path.expanduser(os.environ.get("BATCH_DIR") or f"~/dev/ginzei-batch-{TODAY}")  # BATCH_DIR: reuse an already-downloaded folder
 RABBI = "הרב יואל חקון"
 NO_SERIES = {"שיעורים נוספים"}
+MIN_FREE_GB = float(os.environ.get("MIN_FREE_GB", "15"))
+GB_PER_LESSON = 0.35
+FOLDERS = os.path.expanduser("~/dev/ginzei-batch-*")
 
 os.chdir(WORK)
 LOG = open(os.path.join(WORK, f"nightly-{TODAY}.log"), "a", buffering=1)
@@ -151,59 +158,142 @@ def run_tool(*a):
         if "✗✗" in line or "לא הועלה" in line: log("  TOOL:", line)
     return r.returncode, out
 
-def main():
-    for f in ("ginzei-youtube.mjs", "match.mjs"):
-        if os.path.exists(f) and not os.path.exists(f + ".bak-before-nightly"): shutil.copy(f, f + ".bak-before-nightly")
-        shutil.copy(os.path.join(HERE, f), f)
-    log("=== nightly batch", TODAY, "work", WORK)
-    items = pick()
-    if PLAN_ONLY or not items: log("plan only" if PLAN_ONLY else "nothing to do"); return
-    write_file_map(items)
-    if os.environ.get("NO_DOWNLOAD"):  # upload-only: use just the files already in BATCH_DIR, never download
-        missing = [l for l in items if not have(l)]
-        log("NO_DOWNLOAD: skipping", len(missing), "lessons without a file")
-        items = [l for l in items if have(l)]
-    else:
-        download(items)
-    got = [l for l in items if have(l)]
-    log("downloaded", len(got), "/", len(items))
-    if not got: raise SystemExit("no files downloaded")
+def upload_folder(folder, expected=None):
+    """Upload (private) every file in the folder that is still waiting. Returns the new video ids."""
     st = json.load(open("settings.json")) if os.path.exists("settings.json") else {}
-    st["videosFolder"] = OUT; st["privacy"] = "private"; json.dump(st, open("settings.json", "w"), ensure_ascii=False)
-    code, out = run_tool("--dry-run", "--limit", "100")
-    m = re.search(r"(\d+) קבצים מותאמים", out); matched = int(m.group(1)) if m else 0
-    log("dry-run matched", matched, "exit", code)
-    # Files whose lesson is already matched to a video on the channel (e.g. the rabbi's own manual upload) are skipped by the
-    # uploader on purpose ("השיעור כבר הועלה או הותאם"); they are not a matching failure.
-    already = 0
-    try:
-        import csv
-        with open("report.csv", encoding="utf-8-sig") as fh:
-            already = sum(1 for r in csv.reader(fh) if len(r) > 4 and r[0].startswith("/") and "כבר הועלה או הותאם" in r[4])
-    except Exception: pass
-    if already: log("skipped (lesson already on the channel or matched to an existing video):", already)
-    if matched < len(got) - already - 1: raise SystemExit("matching too low: " + out[-400:])
+    st["videosFolder"] = folder; st["privacy"] = "private"; json.dump(st, open("settings.json", "w"), ensure_ascii=False)
+    code, matched, out = dry_run()
+    if expected is not None:
+        # Files whose lesson is already matched to a video on the channel (e.g. the rabbi's own manual upload) are skipped by the
+        # uploader on purpose ("השיעור כבר הועלה או הותאם"); they are not a matching failure.
+        already = 0
+        try:
+            with open("report.csv", encoding="utf-8-sig") as fh:
+                already = sum(1 for r in csv.reader(fh) if len(r) > 4 and r[0].startswith("/") and "כבר הועלה או הותאם" in r[4])
+        except Exception: pass
+        if already: log("skipped (lesson already on the channel or matched to an existing video):", already)
+        if matched < expected - already - 1: raise SystemExit("matching too low: " + out[-400:])
+    if not matched: return []
     before = set(new_channel_videos())
     for attempt in range(3):
         code, out = run_tool("--limit", "100")
         up = len(re.findall(r"✓ הועלה", out)); log("upload run", attempt, "uploaded", up, "exit", code)
         if up == 0 or "0 קבצים מותאמים" in out: break
     new = sorted(set(new_channel_videos()) - before); log("new videos", len(new), new)
+    return new
+
+def dry_run():
+    code, out = run_tool("--dry-run", "--limit", "100")
+    m = re.search(r"(\d+) קבצים מותאמים", out)
+    if not m: raise SystemExit("dry-run failed: " + out[-400:])
+    log("dry-run matched", m.group(1), "exit", code)
+    return code, int(m.group(1)), out
+
+def publish(new):
+    if not new: return
+    t0 = time.time()
+    while time.time() - t0 < 4 * 3600:
+        v = video_info(new, "status")
+        n = sum(x["status"]["uploadStatus"] == "processed" for x in v); log("processed", n, "/", len(new))
+        if n == len(new): break
+        time.sleep(120)
+    time.sleep(20 * 60)  # copyright checks
+    for x in video_info(new, "snippet,status"):
+        s = x["status"]
+        if s.get("uploadStatus") != "processed": log("NOT published (not processed)", x["id"]); continue
+        set_public(x)
+
+def set_public(x):
+    s = x["status"]
+    call("PUT", "videos", {"part": "status"}, {"id": x["id"], "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
+         "embeddable": s.get("embeddable", True), "publicStatsViewable": s.get("publicStatsViewable", True), "license": s.get("license", "youtube")}})
+    log("public", x["id"], x["snippet"]["title"][:70])
+    remember_published([x["id"]])
+
+# ids that were seen public once. They are never published again, so a video someone later hides stays hidden.
+def published_ids():
+    return set(json.load(open("published.json"))) if os.path.exists("published.json") else set()
+def remember_published(ids):
+    json.dump(sorted(published_ids() | set(ids)), open("published.json", "w"))
+
+# ---------- 0. leftovers first ----------
+def mp4s(folder): return sorted(glob.glob(os.path.join(glob.escape(folder), "*.mp4")))
+
+def folder_status(folder):
+    """For each downloaded file: 'public', 'private' (our upload, not published yet, with its video) or 'other'."""
+    files = json.load(open("state.json")).get("files", {}) if os.path.exists("state.json") else {}
+    channel = video_info(new_channel_videos(), "snippet,status")
+    by_id = {v["id"]: v for v in channel}
+    public_titles = {norm(v["snippet"]["title"]) for v in channel if v["status"]["privacyStatus"] == "public"}
+    seen = published_ids(); out = {}
+    for f in mp4s(folder):
+        v = by_id.get((files.get(f) or {}).get("videoId"))
+        title = norm(v["snippet"]["title"] if v else os.path.basename(f)[:-4])
+        if v and v["status"]["privacyStatus"] == "public": remember_published([v["id"]]); out[f] = ("public", v)
+        elif title in public_titles: out[f] = ("public", None)  # a public copy of this lesson exists: never publish a second one
+        elif v and v["status"]["privacyStatus"] == "private" and v["id"] not in seen: out[f] = ("private", v)
+        else: out[f] = ("other", v)
+    return out
+
+def upload_leftovers():
+    """Upload and publish everything that was already downloaded. Stops the run (no new downloads) if anything is left."""
+    lessons = json.load(open("lessons-list.json"))["lessons"]
+    folders = [d for d in sorted(glob.glob(FOLDERS)) if os.path.isdir(d) and mp4s(d)]
+    new = []
+    for d in folders:
+        names = {os.path.basename(f) for f in mp4s(d)}
+        log("leftovers: checking", d, len(names), "files")
+        write_file_map([l for l in lessons if fname(l) + ".mp4" in names])
+        new += upload_folder(d)
+    publish(new)
+    for d in folders:
+        waiting = [(f, v) for f, (kind, v) in folder_status(d).items() if kind == "private"]
+        for f, v in waiting:  # uploaded earlier (e.g. an interrupted run) but never published
+            if v["status"].get("uploadStatus") == "processed": set_public(v)
+        st = json.load(open("settings.json")); st["videosFolder"] = d; json.dump(st, open("settings.json", "w"), ensure_ascii=False)
+        _, matched, _ = dry_run()
+        status = folder_status(d)
+        left = matched + sum(1 for kind, _ in status.values() if kind == "private")
+        other = [os.path.basename(f) for f, (kind, _) in status.items() if kind == "other"]
+        if other: log("leftovers: not public, not uploadable (check by hand):", len(other), other)
+        if left: raise SystemExit(f"{left} downloaded lessons in {d} are still waiting; not downloading more")
+        cleanup(d)
+    log("leftovers: nothing waiting")
+
+def cleanup(folder):
+    if not os.environ.get("DELETE_AFTER_VERIFY") or not mp4s(folder): return
+    if all(kind == "public" for kind, _ in folder_status(folder).values()):
+        shutil.rmtree(folder); log("deleted verified download folder", folder)
+
+def batch_size():
+    free = shutil.disk_usage(os.path.expanduser("~")).free / 1e9
+    n = max(0, min(BATCH, int((free - MIN_FREE_GB) / GB_PER_LESSON)))
+    log(f"free disk {free:.0f}GB, batch size {n}")
+    return n
+
+def main():
+    global BATCH
+    for f in ("ginzei-youtube.mjs", "match.mjs"):
+        if os.path.exists(f) and not os.path.exists(f + ".bak-before-nightly"): shutil.copy(f, f + ".bak-before-nightly")
+        shutil.copy(os.path.join(HERE, f), f)
+    log("=== nightly batch", TODAY, "work", WORK)
+    if not PLAN_ONLY:
+        upload_leftovers()
+        if not os.environ.get("NO_DOWNLOAD"):
+            BATCH = batch_size()
+            if not BATCH: raise SystemExit("not enough free disk space for a new batch")
+    items = pick()
+    if PLAN_ONLY or not items: log("plan only" if PLAN_ONLY else "nothing to do"); return
+    if os.environ.get("NO_DOWNLOAD"): return  # upload-only: upload_leftovers() already did everything
+    write_file_map(items)
+    download(items)
+    got = [l for l in items if have(l)]
+    log("downloaded", len(got), "/", len(items))
+    if not got: raise SystemExit("no files downloaded")
+    new = upload_folder(OUT, expected=len(got))
     json.dump(new, open(f"nightly-{TODAY}-new.json", "w"))
-    if new:
-        t0 = time.time()
-        while time.time() - t0 < 4 * 3600:
-            v = video_info(new, "status")
-            n = sum(x["status"]["uploadStatus"] == "processed" for x in v); log("processed", n, "/", len(new))
-            if n == len(new): break
-            time.sleep(120)
-        time.sleep(20 * 60)  # copyright checks
-        for x in video_info(new, "snippet,status"):
-            s = x["status"]
-            if s.get("uploadStatus") != "processed": log("NOT published (not processed)", x["id"]); continue
-            call("PUT", "videos", {"part": "status"}, {"id": x["id"], "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
-                 "embeddable": s.get("embeddable", True), "publicStatsViewable": s.get("publicStatsViewable", True), "license": s.get("license", "youtube")}})
-            log("public", x["id"], x["snippet"]["title"][:70])
+    publish(new)
+    cleanup(OUT)
 
 def full_sync():
     r = subprocess.run(["gh", "workflow", "run", "sync.yml", "-R", REPO, "--ref", "main", "-f", "quick=false"], capture_output=True, text=True)
