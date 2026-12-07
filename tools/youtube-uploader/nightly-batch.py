@@ -94,6 +94,8 @@ def pick():
         return rabbi.get(strip_rabbi(name))
     done_old = {d.get("oldId") for d in state.get("done", {}).values()} | {d.get("oldId") for d in state.get("files", {}).values()}
     have_titles = {norm(v["snippet"]["title"]) for v in video_info(new_channel_videos(), "snippet")}
+    # downloaded before, and the uploader said the lesson is already on the channel: never download it again
+    done_old |= set(json.load(open("already-on-channel.json")) if os.path.exists("already-on-channel.json") else [])
     chosen, no_playlist = [], {}
     for l in sorted(lst["lessons"], key=lambda l: (l.get("date") or "", l["title"])):
         if l["id"] in done_old or norm(l["title"]) in have_titles: continue
@@ -163,14 +165,10 @@ def upload_folder(folder, expected=None):
     st = json.load(open("settings.json")) if os.path.exists("settings.json") else {}
     st["videosFolder"] = folder; st["privacy"] = "private"; json.dump(st, open("settings.json", "w"), ensure_ascii=False)
     code, matched, out = dry_run()
+    already = remember_already()
     if expected is not None:
         # Files whose lesson is already matched to a video on the channel (e.g. the rabbi's own manual upload) are skipped by the
         # uploader on purpose ("השיעור כבר הועלה או הותאם"); they are not a matching failure.
-        already = 0
-        try:
-            with open("report.csv", encoding="utf-8-sig") as fh:
-                already = sum(1 for r in csv.reader(fh) if len(r) > 4 and r[0].startswith("/") and "כבר הועלה או הותאם" in r[4])
-        except Exception: pass
         if already: log("skipped (lesson already on the channel or matched to an existing video):", already)
         if matched < expected - already - 1: raise SystemExit("matching too low: " + out[-400:])
     if not matched: return []
@@ -181,6 +179,16 @@ def upload_folder(folder, expected=None):
         if up == 0 or "0 קבצים מותאמים" in out: break
     new = sorted(set(new_channel_videos()) - before); log("new videos", len(new), new)
     return new
+
+def remember_already():
+    """Count the files the dry-run skipped because their lesson is already on the channel, and remember those lessons."""
+    try:
+        with open("report.csv", encoding="utf-8-sig") as fh:
+            ids = [r[2] for r in csv.reader(fh) if len(r) > 4 and r[0].startswith("/") and "כבר הועלה או הותאם" in r[4]]
+    except OSError: return 0
+    old = set(json.load(open("already-on-channel.json"))) if os.path.exists("already-on-channel.json") else set()
+    json.dump(sorted(old | set(ids)), open("already-on-channel.json", "w"))
+    return len(ids)
 
 def dry_run():
     code, out = run_tool("--dry-run", "--limit", "100")
