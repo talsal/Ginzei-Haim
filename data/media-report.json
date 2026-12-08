@@ -192,26 +192,6 @@
    ]
   },
   {
-   "id": "EWX3LcKpTi8",
-   "date": "2026-10-12",
-   "title": "מטבע ברכה תשפ״ו - שיעור 08 - כוונות - ברוך.",
-   "place": "הר חומה",
-   "a": "Har Homa 86/Matbea Bracha/JH-26-10-12 Matbea - Baruch - HH.mp3",
-   "p": [
-    "Har Homa 86/Matbea Bracha/JH-26-07-06 Matbea.pdf"
-   ]
-  },
-  {
-   "id": "PWLiwn-mVrU",
-   "date": "2026-10-19",
-   "title": "מטבע ברכה תשפ״ו - שיעור 09 - כוונות - ברוך.",
-   "place": "הר חומה",
-   "a": "Har Homa 86/Matbea Bracha/JH-26-10-19 Matbea - Baruch - HH.mp3",
-   "p": [
-    "Har Homa 86/Matbea Bracha/JH-26-09-06 Matbea.pdf"
-   ]
-  },
-  {
    "id": "jsmAGPw2ZCg",
    "date": "2026-10-19",
    "title": "הרב יואל חקון  - תפילה עם נקודות הכסף - שיעור 037 - מרכבה - יוצר.",
@@ -252,16 +232,6 @@
    ]
   },
   {
-   "id": "VnRT6-l_iwM",
-   "date": "2026-10-26",
-   "title": "הרב יואל חקון  - תפילה עם נקודות הכסף - שיעור 038 - יוצר - היכלות.",
-   "place": "יד בנימין",
-   "a": "Yad Binyamin/Tfila - Start/JH-26-10-26 Yotser Hechalot-YMH.mp3",
-   "p": [
-    "Yad Binyamin/Tfila - Start/JH-26-10-21 Hakdama Tfila.pdf"
-   ]
-  },
-  {
    "id": "uuKeyNXM8WE",
    "date": "2026-10-26",
    "title": "מטבע ברכה תשפ״ו - שיעור 10 - כוונות - ברוך.",
@@ -289,16 +259,6 @@
    "a": "BVG Folder/Tfila 85/JH-26-10-28 Tfila - Kuz - Sidur - BVG.mp3",
    "p": [
     "BVG Folder/Tfila 85/JH-26-10-21 Hakdama Tfila.pdf"
-   ]
-  },
-  {
-   "id": "GUcjYYGwPkw",
-   "date": "2026-11-02",
-   "title": "הרב יואל חקון  - תפילה עם נקודות הכסף - שיעור 039 - יוצר - ציצית.",
-   "place": "יד בנימין",
-   "a": "Yad Binyamin/Tfila - Start/JH-26-11-02 Yotser Tsitsit-YMH.mp3",
-   "p": [
-    "Yad Binyamin/Tfila - Start/JH-26-10-21 Hakdama Tfila.pdf"
    ]
   },
   {
@@ -482,11 +442,47 @@
    "candidates": []
   },
   {
+   "id": "GUcjYYGwPkw",
+   "date": "2026-11-02",
+   "title": "תפילה עם נקודות הכסף - שיעור 039 - יוצר - ציצית.",
+   "place": "יד בנימין",
+   "candidates": [
+    "Yad Binyamin/Tfila - Start/JH-26-11-02 Yotser Tsitsit-YMH.mp3"
+   ]
+  },
+  {
+   "id": "dNy-Q5Crl40",
+   "date": "2026-11-02",
+   "title": "הרב יואל חקון  - תפילה עם נקודות הכסף - שיעור 039 - יוצר - ציצית.",
+   "place": "יד בנימין",
+   "candidates": [
+    "Yad Binyamin/Tfila - Start/JH-26-11-02 Yotser Tsitsit-YMH.mp3"
+   ]
+  },
+  {
    "id": "6cloE1T2lEw",
    "date": "2026-11-01",
    "title": "תפילה תשפ״ה - שיעור 122 - ק״ש בסידור - אחד - כריעות וזקיפות - סידור.",
    "place": "בית וגן",
    "candidates": []
+  },
+  {
+   "id": "VnRT6-l_iwM",
+   "date": "2026-10-26",
+   "title": "תפילה עם נקודות הכסף - שיעור 038 - יוצר - היכלות.",
+   "place": "יד בנימין",
+   "candidates": [
+    "Yad Binyamin/Tfila - Start/JH-26-10-26 Yotser Hechalot-YMH.mp3"
+   ]
+  },
+  {
+   "id": "Y6noSkWDgOo",
+   "date": "2026-10-26",
+   "title": "הרב יואל חקון  - תפילה עם נקודות הכסף - שיעור 038 - יוצר - היכלות.",
+   "place": "יד בנימין",
+   "candidates": [
+    "Yad Binyamin/Tfila - Start/JH-26-10-26 Yotser Hechalot-YMH.mp3"
+   ]
   },
   {
    "id": "jKkvnmzi0mQ",
@@ -496,11 +492,47 @@
    "candidates": []
   },
   {
+   "id": "Dt5XvypHsYI",
+   "date": "2026-10-19",
+   "title": "מטבע ברכה תשפ״ו - שיעור 09 - כוונות - ברוך.",
+   "place": "הר חומה",
+   "candidates": [
+    "Har Homa 86/Matbea Bracha/JH-26-10-19 Matbea - Baruch - HH.mp3"
+   ]
+  },
+  {
+   "id": "PWLiwn-mVrU",
+   "date": "2026-10-19",
+   "title": "מטבע ברכה תשפ״ו - שיעור 09 - כוונות - ברוך.",
+   "place": "הר חומה",
+   "candidates": [
+    "Har Homa 86/Matbea Bracha/JH-26-10-19 Matbea - Baruch - HH.mp3"
+   ]
+  },
+  {
    "id": "BPjDhV0H0tY",
    "date": "2026-10-12",
-   "title": "הרב יואל חקון  - תפילה עם נקודות הכסף - שיעור 036 - יוצר - ברכו.",
+   "title": "תפילה עם נקודות הכסף - שיעור 036 - יוצר - ברכו.",
    "place": "יד בנימין",
    "candidates": []
+  },
+  {
+   "id": "EWX3LcKpTi8",
+   "date": "2026-10-12",
+   "title": "מטבע ברכה תשפ״ו - שיעור 08 - כוונות - ברוך.",
+   "place": "הר חומה",
+   "candidates": [
+    "Har Homa 86/Matbea Bracha/JH-26-10-12 Matbea - Baruch - HH.mp3"
+   ]
+  },
+  {
+   "id": "VcRcxjcEqYA",
+   "date": "2026-10-12",
+   "title": "מטבע ברכה תשפ״ו - שיעור 08 - כוונות - ברוך.",
+   "place": "הר חומה",
+   "candidates": [
+    "Har Homa 86/Matbea Bracha/JH-26-10-12 Matbea - Baruch - HH.mp3"
+   ]
   }
  ]
 }
