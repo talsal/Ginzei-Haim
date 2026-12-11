@@ -1920,8 +1920,7 @@ themeToggleBtn.onclick = () => {
 let siteVisits = 0;
 function renderStats(){
   const total = Object.keys(VIDEOS).length;
-  $("statsLine").textContent = (total ? `${playlists.length} נושאים · ${total} שיעורים` : "")
-    + (siteVisits ? ` · ${formatViews(siteVisits)} כניסות לאתר` : "");
+  $("statsLine").textContent = (total ? `${playlists.length} נושאים · ${total} שיעורים` : "");
   $("visitsLine").textContent = siteVisits ? `מונה כניסות לאתר: ${formatViews(siteVisits)}` : "";
   if(DATA.generatedAt){
     $("updatedLine").textContent = "עודכן לאחרונה: " + new Date(DATA.generatedAt).toLocaleDateString("he-IL");
