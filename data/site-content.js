@@ -21,8 +21,8 @@ window.SITE_CONTENT = {
     }
   ],
   "donate": {
-    "url": "",
-    "title": "תרומה לגנזי חיים",
-    "text": "הצטרפו להחזקת האתר והפצת התורה"
+    "url": "https://info.hatzdaka.org/new/donate/7556?lang=heb&currency=ILS",
+    "title": "לתרומה ולהקדשת שיעור",
+    "text": "זכו בהפצת התורה · תרומה חד־פעמית או הוראת קבע"
   }
 };
