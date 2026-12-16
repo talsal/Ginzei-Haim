@@ -325,7 +325,9 @@ if (previousCount > 20 && count < previousCount * 0.5) {
 
 // ---- הסרת קידומת קבועה מהשמות המוצגים ----
 const prefix = config.stripPrefix || "";
-const clean = t => (prefix && t.startsWith(prefix) ? t.slice(prefix.length) : t).trim() || t;
+// רווחים כפולים בכותרת (למשל "הרב יואל חקון  - ...") גרמו לקידומת לא להיחתך, ולכן לא זוהתה כפילות מול הערוץ החדש
+const ws = t => t.replace(/\s+/g, " ").trim();
+const clean = t => { const w = ws(t), pw = ws(prefix); return (pw && w.startsWith(pw) ? w.slice(pw.length) : w).trim() || t; };
 for (const v of Object.values(videos)) v.title = clean(v.title);
 for (const p of playlists) p.name = clean(p.name);
 // ---- כפילויות בין ערוצים ----
@@ -333,29 +335,30 @@ for (const p of playlists) p.name = clean(p.name);
 // השיעור שנשאר יורש את תאריך השיעור המקורי, את מספר הצפיות הגבוה, ואת קבצי השמע וה-PDF של הסרטון הישן (out.replaces).
 const chOf = {};
 channels.forEach((c, i) => { for (const id of idsOf(c)) chOf[id] = i; });
-const norm = t => t.replace(/\s+/g, " ").trim();
+const norm = t => ws(t);
 const byTitle = {};
 for (const id of Object.keys(videos)) (byTitle[norm(videos[id].title)] ||= []).push(id);
 const replaces = {};
 const droppedBy = {};
 const secs = d => d.split(":").reduce((a, x) => a * 60 + Number(x), 0);
+const used = new Set();
 for (const ids of Object.values(byTitle)) {
   if (ids.length < 2) continue;
-  const newest = Math.max(...ids.map(id => chOf[id] ?? 0));
-  const keepers = ids.filter(id => (chOf[id] ?? 0) === newest);
-  const olds = ids.filter(id => (chOf[id] ?? 0) < newest);
-  if (keepers.length !== 1 || !olds.length) continue;
-  const keep = keepers[0];
-  // שיעור שעדיין בשידור חי או בעיבוד (בלי משך) לא מוחלף בשיעור ישן באותה כותרת ולא מחליף אותו (למשל "חנוכה - שיעור 02" של שנה שעברה):
-  // מחכים עד שיש משך לשניהם. בלי זה השיעור החי נבלע בשיעור הישן ולא מופיע כשיעור חדש עד סוף השידור.
-  const match = olds.filter(o => videos[o].duration && videos[keep].duration && Math.abs(secs(videos[o].duration) - secs(videos[keep].duration)) <= 10);
-  if (!match.length) continue;
-  const old = [...match].sort((a, b) => dateOf(videos[a]).localeCompare(dateOf(videos[b])))[0];
-  for (const o of match) droppedBy[o] = keep;
-  replaces[keep] = old;
-  if (videos[old].published) videos[keep].published = videos[old].published;
-  if (videos[old].date && !videos[keep].date) videos[keep].date = videos[old].date;
-  videos[keep].views = Math.max(...match.map(o => videos[o].views || 0), videos[keep].views || 0);
+  // כמה שיעורים יכולים לשאת אותה כותרת (למשל סדרה שחזרה בכמה שנים), לכן מזווגים ישן-חדש לפי משך זהה (עד 10 שניות), בלי להסתמך על כותרת בלבד
+  const byNewest = [...ids].sort((a, b) => (chOf[b] ?? 0) - (chOf[a] ?? 0));
+  for (const keep of byNewest) {
+    if (used.has(keep) || !videos[keep].duration) continue;
+    // שיעור שעדיין בשידור חי או בעיבוד (בלי משך) לא מוחלף בשיעור ישן באותה כותרת ולא מחליף אותו: מחכים עד שיש משך לשניהם
+    const match = ids.filter(o => !used.has(o) && o !== keep && (chOf[o] ?? 0) < (chOf[keep] ?? 0) && videos[o].duration && Math.abs(secs(videos[o].duration) - secs(videos[keep].duration)) <= 10);
+    if (!match.length) continue;
+    const old = [...match].sort((a, b) => dateOf(videos[a]).localeCompare(dateOf(videos[b])))[0];
+    used.add(keep);
+    for (const o of match) { droppedBy[o] = keep; used.add(o); }
+    replaces[keep] = old;
+    if (videos[old].published) videos[keep].published = videos[old].published;
+    if (videos[old].date && !videos[keep].date) videos[keep].date = videos[old].date;
+    videos[keep].views = Math.max(...match.map(o => videos[o].views || 0), videos[keep].views || 0);
+  }
 }
 // החלפה ידנית: config.replacements = { "מזהה סרטון ישן": "מזהה סרטון חדש" }. עובדת גם כשהכותרות שונות.
 // משתמשים בזה כשהשיעור הועלה מחדש לערוץ החדש בלי אותה כותרת בדיוק. שני הסרטונים צריכים להיות באתר (ציבוריים ומעובדים).
