@@ -15,6 +15,8 @@ Usage:  nightly-batch.py [--plan-only]
 Env:    GINZEI_WORK  folder with client_secret.json, token.json, state.json, settings.json, lessons-list.json
                      (default ~/dev/pilot2-tool). The uploader .mjs files are copied there from this folder.
         BATCH        lessons per night (default 18); reduced when free disk space is low (keeps MIN_FREE_GB)
+        YTDLP        yt-dlp to use (default "yt-dlp"). A venv with yt-dlp[default] + bgutil-ytdlp-pot-provider avoids the "not a bot" block
+        POT_SERVER   folder of the bgutil PO-token server (built: build/main.js); started here when it is not running (port 4416)
         MIN_FREE_GB  free disk space to keep (default 15)
         DELETE_AFTER_VERIFY  delete a download folder once every file in it is verified public (default: off)
         BATCH_DIR    download into this folder instead of ~/dev/ginzei-batch-<today>
@@ -36,6 +38,9 @@ NO_SERIES = {"שיעורים נוספים"}
 MIN_FREE_GB = float(os.environ.get("MIN_FREE_GB", "15"))
 GB_PER_LESSON = 0.35
 FOLDERS = os.path.expanduser("~/dev/ginzei-batch-*")
+YTDLP = os.path.expanduser(os.environ.get("YTDLP", "yt-dlp"))
+POT_SERVER = os.path.expanduser(os.environ.get("POT_SERVER", ""))
+_pot = {"p": None}
 
 os.chdir(WORK)
 LOG = open(os.path.join(WORK, f"nightly-{TODAY}.log"), "a", buffering=1)
@@ -129,9 +134,23 @@ def write_file_map(items):
     with open(path, "w", encoding="utf-8") as fh:
         for n, i in rows.values(): fh.write(f'"{n}",{i}\n')
     log("file-map.csv:", len(items), "lessons mapped by id")
+def ensure_pot_server():
+    """bgutil PO-token server for yt-dlp. Started here only if it is not already answering; stopped when the batch ends."""
+    if not POT_SERVER: return
+    def up():
+        try: urllib.request.urlopen("http://127.0.0.1:4416/ping", timeout=3); return True
+        except Exception: return False
+    if up(): return
+    _pot["p"] = subprocess.Popen(["node", "build/main.js"], cwd=os.path.join(POT_SERVER, "server"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(20):
+        if up(): log("PO-token server started"); return
+        time.sleep(1)
+    log("PO-token server did NOT start; downloads may be blocked")
+
 def have(l): return os.path.exists(os.path.join(OUT, fname(l) + ".mp4"))
 def download(items):
     os.makedirs(OUT, exist_ok=True)
+    ensure_pot_server()
     for rnd in range(12):
         todo = [l for l in items if not have(l)]
         log("download round", rnd, "todo", len(todo))
@@ -140,7 +159,7 @@ def download(items):
             log("download deadline reached, continuing with what we have"); return
         blocked = False
         for l in todo:
-            r = subprocess.run(["yt-dlp", "--no-update", "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]",
+            r = subprocess.run([YTDLP, "--no-update", "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]",
                                 "--merge-output-format", "mp4", "--limit-rate", "6M", "--retries", "3", "--sleep-requests", "3",
                                 "-o", os.path.join(OUT, fname(l) + ".%(ext)s"), "--", f"https://www.youtube.com/watch?v={l['id']}"],
                                capture_output=True, text=True)
@@ -320,5 +339,6 @@ if __name__ == "__main__":
         log("ERROR", repr(e))
     finally:
         if not PLAN_ONLY: full_sync()  # always last, so anything published gets picked up
+        if _pot["p"]: _pot["p"].terminate()
         os.remove(lock)
         log("DONE")
