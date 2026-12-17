@@ -132,6 +132,26 @@
    ]
   },
   {
+   "id": "qZNGiw_0SFQ",
+   "date": "2026-04-20",
+   "title": "הר חומה תשפ״ו - הקדמות - שיעור 03 - ערכים.",
+   "place": "הר חומה",
+   "a": "Har Homa 86/Hakdamot/JH-26-04-20 Tfila - Hakdamot Arachim - HH.mp3",
+   "p": [
+    "Har Homa 86/Hakdamot/JH-26-02-11 Hakdama Tfila.pdf"
+   ]
+  },
+  {
+   "id": "JIXID4NLDXs",
+   "date": "2026-05-04",
+   "title": "הר חומה תשפ״ו - הקדמות - שיעור 05 - ששת אלפי שני.",
+   "place": "הר חומה",
+   "a": "Har Homa 86/Hakdamot/JH-26-05-04 Tfila - Hakdamot Berurim - HH.mp3",
+   "p": [
+    "Har Homa 86/Hakdamot/JH-26-02-11 Hakdama Tfila.pdf"
+   ]
+  },
+  {
    "id": "_xt_Hujcl-E",
    "date": "2026-07-06",
    "title": "מטבע ברכה תשפ״ו - שיעור 01 - הקדמות.",
@@ -202,16 +222,6 @@
    ]
   },
   {
-   "id": "4vjewFjpVbQ",
-   "date": "2026-10-20",
-   "title": "תפילה תשפ״ז - שיעור 003 - הקדמה כללית - שורשי המוחין שבכתר.",
-   "place": "ישיבה",
-   "a": "Yeshiva 80 - N/Tfila 86/JH-26-10-20 Tfila From Start-YN.mp3",
-   "p": [
-    "Yeshiva 80 - N/Tfila 86/JH-26-01-27 Hakdama Tfila.pdf"
-   ]
-  },
-  {
    "id": "CSgdSh5_EYE",
    "date": "2026-10-20",
    "title": "תפילה תשפ״ה - שיעור 117 - ק״ש בסידור - אחד - כריעות וזקיפות - מבנה התפילה.",
@@ -219,6 +229,16 @@
    "a": "BVG Folder/Tfila 85/JH-26-10-20 Tfila - Kuz - Mivne Hatefila-BVG.mp3",
    "p": [
     "BVG Folder/Tfila 85/JH-26-11-02 Kuz.pdf"
+   ]
+  },
+  {
+   "id": "wsoF-mU2LnM",
+   "date": "2026-10-20",
+   "title": "תפילה תשפ״ז - שיעור 003 - הקדמה כללית - שורשי המוחין שבכתר.",
+   "place": "ישיבה",
+   "a": "Yeshiva 80 - N/Tfila 86/JH-26-10-20 Tfila From Start-YN.mp3",
+   "p": [
+    "Yeshiva 80 - N/Tfila 86/JH-26-10-18 Hakdama Tfila.pdf"
    ]
   },
   {
@@ -508,10 +528,24 @@
    "candidates": []
   },
   {
+   "id": "eqv2brvSy6A",
+   "date": "2026-11-10",
+   "title": "תפילה תשפ״ז - שיעור 006 - הקדמה כללית - שורשי המוחין שבכתר 5 מימדים.",
+   "place": "ישיבה",
+   "candidates": []
+  },
+  {
    "id": "5cxLStYkIkY",
    "date": "2026-11-09",
    "title": "מטבע ברכה תשפ״ו - שיעור 12 - כוונות - ברוך - י״ב מדרגות רפ״ח.",
    "place": "הר חומה",
+   "candidates": []
+  },
+  {
+   "id": "TJxJd8KSw1A",
+   "date": "2026-11-03",
+   "title": "תפילה תשפ״ז - שיעור 005 - הקדמה כללית - שורשי המוחין שבכתר 5 מימדים.",
+   "place": "ישיבה",
    "candidates": []
   },
   {
@@ -526,6 +560,13 @@
    "date": "2026-11-01",
    "title": "תפילה תשפ״ה - שיעור 122 - ק״ש בסידור - אחד - כריעות וזקיפות - סידור.",
    "place": "בית וגן",
+   "candidates": []
+  },
+  {
+   "id": "st-K_LSNxNI",
+   "date": "2026-10-27",
+   "title": "תפילה תשפ״ז - שיעור 004 - הקדמה כללית - שורשי המוחין שבכתר 5 מימדים.",
+   "place": "ישיבה",
    "candidates": []
   },
   {
