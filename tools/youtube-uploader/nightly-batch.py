@@ -7,7 +7,8 @@ Steps (each logged to <WORK>/nightly-YYYY-MM-DD.log):
   2. download them with yt-dlp (1080p, no cookies). When YouTube answers "not a bot", wait 45 min and retry.
   3. dry-run, then upload with ginzei-youtube.mjs (--no-fix), as private.
   4. wait until YouTube finished processing, wait 20 more minutes, then set them public.
-  5. dispatch a FULL site sync (sync.yml, quick=false) so the site picks up the new lessons.
+  5. sort the rabbi playlists by lesson number (sort-playlists.mjs, quota budget per run)
+  6. dispatch a FULL site sync (sync.yml, quick=false) so the site picks up the new lessons.
 
 Usage:  nightly-batch.py [--plan-only]
 Env:    GINZEI_WORK  folder with client_secret.json, token.json, state.json, settings.json, lessons-list.json
@@ -137,7 +138,7 @@ def run_tool(*a):
     return r.returncode, out
 
 def main():
-    for f in ("ginzei-youtube.mjs", "match.mjs"):
+    for f in ("ginzei-youtube.mjs", "match.mjs", "sort-playlists.mjs"):
         if os.path.exists(f) and not os.path.exists(f + ".bak-before-nightly"): shutil.copy(f, f + ".bak-before-nightly")
         shutil.copy(os.path.join(HERE, f), f)
     log("=== nightly batch", TODAY, "work", WORK)
@@ -175,6 +176,11 @@ def main():
                  "embeddable": s.get("embeddable", True), "publicStatsViewable": s.get("publicStatsViewable", True), "license": s.get("license", "youtube")}})
             log("public", x["id"], x["snippet"]["title"][:70])
 
+def sort_playlists():
+    r = subprocess.run(["node", "sort-playlists.mjs", "--budget", os.environ.get("SORT_BUDGET", "3000")], capture_output=True, text=True)
+    out = (r.stdout + r.stderr).strip().splitlines()
+    log("sort playlists exit", r.returncode, "|", " / ".join(out[-3:])[:300])
+
 def full_sync():
     r = subprocess.run(["gh", "workflow", "run", "sync.yml", "-R", REPO, "--ref", "main", "-f", "quick=false"], capture_output=True, text=True)
     log("full site sync dispatched" if r.returncode == 0 else "SYNC DISPATCH FAILED: " + (r.stderr or "")[-300:])
@@ -191,6 +197,9 @@ if __name__ == "__main__":
     except Exception as e:
         log("ERROR", repr(e))
     finally:
-        if not PLAN_ONLY: full_sync()  # always last, so anything published gets picked up
+        if not PLAN_ONLY:
+            try: sort_playlists()
+            except Exception as e: log("SORT ERROR", repr(e))
+            full_sync()  # always last, so anything published gets picked up
         os.remove(lock)
         log("DONE")
