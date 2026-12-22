@@ -292,16 +292,6 @@
    ]
   },
   {
-   "id": "GUcjYYGwPkw",
-   "date": "2026-11-02",
-   "title": "תפילה עם נקודות הכסף - שיעור 039 - יוצר - ציצית.",
-   "place": "יד בנימין",
-   "a": "Yad Binyamin/Tfila - Start/JH-26-11-02 Yotser Tsitsit-YMH.mp3",
-   "p": [
-    "Yad Binyamin/Tfila - Start/JH-26-10-21 Hakdama Tfila.pdf"
-   ]
-  },
-  {
    "id": "urkeZBjjLiE",
    "date": "2026-11-04",
    "title": "תפילה תשפ״ה - שיעור 124 - ק״ש בסידור - אחד - כריעות וזקיפות - סידור - ברוך - חיבור.",
@@ -587,6 +577,24 @@
    "title": "תפילה תשפ״ז - שיעור 005 - הקדמה כללית - שורשי המוחין שבכתר 5 מימדים.",
    "place": "ישיבה",
    "candidates": []
+  },
+  {
+   "id": "GUcjYYGwPkw",
+   "date": "2026-11-02",
+   "title": "תפילה עם נקודות הכסף - שיעור 039 - יוצר - ציצית.",
+   "place": "יד בנימין",
+   "candidates": [
+    "Yad Binyamin/Tfila - Start/JH-26-11-02 Yotser Tsitsit-YMH.mp3"
+   ]
+  },
+  {
+   "id": "TS2QjpR1jys",
+   "date": "2026-11-02",
+   "title": "תפילה עם נקודות הכסף - שיעור 040 - יוצר - קריאת שמע.",
+   "place": "יד בנימין",
+   "candidates": [
+    "Yad Binyamin/Tfila - Start/JH-26-11-02 Yotser Tsitsit-YMH.mp3"
+   ]
   },
   {
    "id": "xg-a1cE8sYw",
