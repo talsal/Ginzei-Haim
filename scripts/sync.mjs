@@ -331,6 +331,7 @@ const clean = t => { const w = ws(t), pw = ws(prefix); return (pw && w.startsWit
 for (const v of Object.values(videos)) v.title = clean(v.title);
 for (const p of playlists) p.name = clean(p.name);
 // ---- כפילויות בין ערוצים ----
+// גם שיעור שהועלה פעמיים לאותו ערוץ (אותה כותרת ומשך עד 10 שניות) מוצג פעם אחת.
 // שיעור שהרב העלה מחדש לערוץ החדש (אותו שם בדיוק, משך דומה) מוצג פעם אחת, מהערוץ המאוחר ברשימת config.channels.
 // השיעור שנשאר יורש את תאריך השיעור המקורי, את מספר הצפיות הגבוה, ואת קבצי השמע וה-PDF של הסרטון הישן (out.replaces).
 const chOf = {};
@@ -345,11 +346,12 @@ const used = new Set();
 for (const ids of Object.values(byTitle)) {
   if (ids.length < 2) continue;
   // כמה שיעורים יכולים לשאת אותה כותרת (למשל סדרה שחזרה בכמה שנים), לכן מזווגים ישן-חדש לפי משך זהה (עד 10 שניות), בלי להסתמך על כותרת בלבד
-  const byNewest = [...ids].sort((a, b) => (chOf[b] ?? 0) - (chOf[a] ?? 0));
+  // באותו ערוץ נשאר הסרטון שהועלה קודם (אליו כבר מקושרים צפיות וקישורים)
+  const byNewest = [...ids].sort((a, b) => (chOf[b] ?? 0) - (chOf[a] ?? 0) || (videos[a].published || "").localeCompare(videos[b].published || ""));
   for (const keep of byNewest) {
     if (used.has(keep) || !videos[keep].duration) continue;
     // שיעור שעדיין בשידור חי או בעיבוד (בלי משך) לא מוחלף בשיעור ישן באותה כותרת ולא מחליף אותו: מחכים עד שיש משך לשניהם
-    const match = ids.filter(o => !used.has(o) && o !== keep && (chOf[o] ?? 0) < (chOf[keep] ?? 0) && videos[o].duration && Math.abs(secs(videos[o].duration) - secs(videos[keep].duration)) <= 10);
+    const match = ids.filter(o => !used.has(o) && o !== keep && (chOf[o] ?? 0) <= (chOf[keep] ?? 0) && videos[o].duration && Math.abs(secs(videos[o].duration) - secs(videos[keep].duration)) <= 10);
     if (!match.length) continue;
     const old = [...match].sort((a, b) => dateOf(videos[a]).localeCompare(dateOf(videos[b])))[0];
     used.add(keep);
