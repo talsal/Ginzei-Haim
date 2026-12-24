@@ -372,6 +372,78 @@ for (const [o, n] of Object.entries(config.replacements || {})) {
   if (videos[o].date && !videos[n].date) videos[n].date = videos[o].date;
   videos[n].views = Math.max(videos[o].views || 0, videos[n].views || 0);
 }
+// ---- שיעור שהועלה בחלקים ואחר כך מאוחד ----
+// לפעמים (בעיות בזום) שיעור אחד מוקלט בכמה חלקים ומועלה בחלקים, ואחר כך הרב מעלה סרטון מאוחד של כל השיעור.
+// מסתירים את החלקים רק כשההתאמה חזקה, כל התנאים יחד:
+//  1. אותה סדרה ואותו מספר שיעור בכותרת (חלק יכול לשאת סיומת אות, כמו "שיעור 34א");
+//  2. הסרטון המאוחד ארוך מכל חלק (החלק קצר מ-90% ממנו), ואין אצלו שידור חי או עיבוד;
+//  3. סכום משכי 2-3 החלקים שווה למשך המאוחד, עד הגדול מבין דקה וחצי ל-3%;
+//  4. המאוחד הועלה אחרי החלקים: תאריך מאוחר או שווה, או שהוא בערוץ מאוחר יותר ברשימת config.channels.
+// כל מקרה שלא עומד בכולם נשאר כמו שהוא. אפשר גם ידנית: config.mergedParts = { "מזהה המאוחד": ["חלק", "חלק"] }.
+const lessonKey = t => { const m = t.match(/^(.*?)\s*-?\s*שיעור\s*0*(\d+)/); return m ? ws(m[1]).replace(/\s*-$/, "") + "#" + Number(m[2]) : null; };
+const mergedParts = {};
+const claimed = new Set(Object.keys(droppedBy));
+const byLesson = {};
+for (const id of Object.keys(videos)) { const k = lessonKey(videos[id].title); if (k) (byLesson[k] ||= []).push(id); }
+const laterOrEqual = (m, p) => (chOf[m] ?? 0) > (chOf[p] ?? 0) || (dateOf(videos[m]) && dateOf(videos[p]) && dateOf(videos[m]) >= dateOf(videos[p]));
+for (const ids of Object.values(byLesson)) {
+  if (ids.length < 3) continue;
+  for (const m of ids) {
+    if (claimed.has(m) || !videos[m].duration) continue;
+    const M = secs(videos[m].duration), tol = Math.max(90, M * 0.03);
+    const cand = ids.filter(o => o !== m && !claimed.has(o) && videos[o].duration && secs(videos[o].duration) < M * 0.9 && laterOrEqual(m, o));
+    let found = null;
+    for (let x = 0; x < cand.length && !found; x++) for (let y = x + 1; y < cand.length && !found; y++) {
+      const pair = [cand[x], cand[y]];
+      if (Math.abs(secs(videos[pair[0]].duration) + secs(videos[pair[1]].duration) - M) <= tol) found = pair;
+      for (let z = y + 1; z < cand.length && !found; z++) {
+        const tri = [cand[x], cand[y], cand[z]];
+        if (Math.abs(tri.reduce((a, o) => a + secs(videos[o].duration), 0) - M) <= tol) found = tri;
+      }
+    }
+    if (!found) continue;
+    mergedParts[m] = found;
+    found.forEach(o => claimed.add(o));
+    claimed.add(m);
+  }
+}
+// כלל הרב: כשיש כמה הקלטות של אותו שיעור, ההקלטה הארוכה ביותר כבר מכילה את כל החלקים, ולכן רק היא נשארת.
+// (א) העלאה כפולה (אותה כותרת בדיוק, אותו ערוץ, משך עד 10 שניות הפרש, אותו יום או יום סמוך): נשאר אחד, זה עם הכי הרבה צפיות.
+// (ב) אותה סדרה ואותו מספר שיעור, תאריכים ידועים בהפרש של עד יום, והקצר קצר מ-90% מהארוך: נשאר הארוך.
+// שיעורים באותו מספר בתאריכים רחוקים (שנים שונות, או אותה סדרה שחזרה) או במשך קרוב (למשל "יום א׳" ו"יום ב׳") לא נוגעים.
+const dayGap = (a, b) => { const x = dateOf(videos[a]), y = dateOf(videos[b]); return x && y ? Math.abs(Date.parse(x) - Date.parse(y)) / 864e5 : Infinity; };
+const hide = (keep, o) => { (mergedParts[keep] ||= []).push(o); claimed.add(o); claimed.add(keep); };
+for (const ids of Object.values(byLesson)) {
+  const live = () => ids.filter(o => !claimed.has(o) && videos[o].duration);
+  for (const a of live()) {
+    if (claimed.has(a)) continue;
+    const same = live().filter(o => o !== a && videos[o].title === videos[a].title && (chOf[o] ?? 0) === (chOf[a] ?? 0) && Math.abs(secs(videos[o].duration) - secs(videos[a].duration)) <= 10 && dayGap(a, o) <= 1);
+    if (!same.length) continue;
+    const all = [a, ...same].sort((x, y) => (videos[y].views || 0) - (videos[x].views || 0) || x.localeCompare(y));
+    for (const o of all.slice(1)) hide(all[0], o);
+    claimed.delete(all[0]);
+  }
+  for (const m of [...live()].sort((x, y) => secs(videos[y].duration) - secs(videos[x].duration))) {
+    if (claimed.has(m) && !mergedParts[m]) continue;
+    for (const o of live()) if (o !== m && !(mergedParts[o]) && secs(videos[o].duration) <= secs(videos[m].duration) * 0.9 && dayGap(m, o) <= 1) hide(m, o);
+    claimed.delete(m);
+  }
+}
+for (const [m, parts] of Object.entries(config.mergedParts || {})) {
+  if (m.startsWith("_") || !videos[m]) continue;
+  const ps = parts.filter(o => videos[o] && o !== m);
+  if (ps.length) mergedParts[m] = [...new Set([...(mergedParts[m] || []), ...ps])];
+}
+for (const [m, parts] of Object.entries(mergedParts)) {
+  console.log("שיעור מאוחד מחליף חלקים:", videos[m].title, "<-", parts.join(", "));
+  for (const o of parts) {
+    droppedBy[o] = m;
+    // החלקים הם שיעור אחד: המאוחד לוקח את התאריך המוקדם ואת מספר הצפיות הגבוה
+    const od = dateOf(videos[o]);
+    if (od && videos[m].published && od < videos[m].published) videos[m].published = od;
+    videos[m].views = Math.max(videos[m].views || 0, videos[o].views || 0);
+  }
+}
 if (Object.keys(droppedBy).length) {
   console.log("כפילויות בין ערוצים שהוסתרו:", Object.keys(droppedBy).length);
   for (const o of Object.keys(droppedBy)) delete videos[o];
@@ -420,6 +492,7 @@ const out = {
   playlists,
   uploads,
   ...(Object.keys(replaces).length ? { replaces } : {}),
+  ...(Object.keys(mergedParts).length ? { mergedParts } : {}),
   videos: sortedVideos,
 };
 
