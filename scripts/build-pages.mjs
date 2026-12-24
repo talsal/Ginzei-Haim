@@ -122,7 +122,7 @@ ${ld.map(jsonLd).join("\n")}
 ${body}
 </main>
 <footer>
-  <p><a href="/">${SITE_NAME}</a> · <a href="/lessons/">כל הסדרות והשיעורים</a> · <a href="/about/">אודות ${RABBI}</a></p>
+  <p><a href="/">${SITE_NAME}</a> · <a href="/lessons/">כל הסדרות והשיעורים</a> · <a href="/about/">אודות ${RABBI}</a> · <a href="/privacy-policy.html">מדיניות פרטיות</a> · <a href="/terms-of-service.html">תנאי שימוש</a></p>
   <p class="about">${SITE_NAME} (Ginzei Haim) הוא אתר השיעורים של ${RABBI} (${RABBI_EN}): שיעורים בקבלה, בכוונות התפילה, בסעודה ובמועדי השנה, בווידאו, בהקלטות שמע ובדפי מקורות.</p>
 </footer>
 <script data-goatcounter="https://ginzei-haim.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
