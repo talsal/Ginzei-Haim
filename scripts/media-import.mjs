@@ -89,7 +89,7 @@ async function ourVideoIds() {
   const data = ctx.window.LESSONS_DATA;
   // סרטון ישן שהוחלף בסרטון מהערוץ החדש (replaces: חדש -> ישן) ממשיך להיחשב "שלנו",
   // כדי שהקבצים שלו יישארו מקושרים (האתר מפענח אותם דרך replaces) ולא ייווצר שיעור שמע-בלבד כפול
-  return new Set([...Object.keys(data.videos || {}), ...Object.values(data.replaces || {})]);
+  return new Set([...Object.keys(data.videos || {}), ...Object.values(data.replaces || {}), ...Object.values(data.mergedParts || {}).flat()]);
 }
 
 // ---- 3. עזרי R2 (דרך aws CLI) ----
