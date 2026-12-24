@@ -407,6 +407,28 @@ for (const ids of Object.values(byLesson)) {
     claimed.add(m);
   }
 }
+// כלל הרב: כשיש כמה הקלטות של אותו שיעור, ההקלטה הארוכה ביותר כבר מכילה את כל החלקים, ולכן רק היא נשארת.
+// (א) העלאה כפולה (אותה כותרת בדיוק, אותו ערוץ, משך עד 10 שניות הפרש, אותו יום או יום סמוך): נשאר אחד, זה עם הכי הרבה צפיות.
+// (ב) אותה סדרה ואותו מספר שיעור, תאריכים ידועים בהפרש של עד יום, והקצר קצר מ-90% מהארוך: נשאר הארוך.
+// שיעורים באותו מספר בתאריכים רחוקים (שנים שונות, או אותה סדרה שחזרה) או במשך קרוב (למשל "יום א׳" ו"יום ב׳") לא נוגעים.
+const dayGap = (a, b) => { const x = dateOf(videos[a]), y = dateOf(videos[b]); return x && y ? Math.abs(Date.parse(x) - Date.parse(y)) / 864e5 : Infinity; };
+const hide = (keep, o) => { (mergedParts[keep] ||= []).push(o); claimed.add(o); claimed.add(keep); };
+for (const ids of Object.values(byLesson)) {
+  const live = () => ids.filter(o => !claimed.has(o) && videos[o].duration);
+  for (const a of live()) {
+    if (claimed.has(a)) continue;
+    const same = live().filter(o => o !== a && videos[o].title === videos[a].title && (chOf[o] ?? 0) === (chOf[a] ?? 0) && Math.abs(secs(videos[o].duration) - secs(videos[a].duration)) <= 10 && dayGap(a, o) <= 1);
+    if (!same.length) continue;
+    const all = [a, ...same].sort((x, y) => (videos[y].views || 0) - (videos[x].views || 0) || x.localeCompare(y));
+    for (const o of all.slice(1)) hide(all[0], o);
+    claimed.delete(all[0]);
+  }
+  for (const m of [...live()].sort((x, y) => secs(videos[y].duration) - secs(videos[x].duration))) {
+    if (claimed.has(m) && !mergedParts[m]) continue;
+    for (const o of live()) if (o !== m && !(mergedParts[o]) && secs(videos[o].duration) <= secs(videos[m].duration) * 0.9 && dayGap(m, o) <= 1) hide(m, o);
+    claimed.delete(m);
+  }
+}
 for (const [m, parts] of Object.entries(config.mergedParts || {})) {
   if (m.startsWith("_") || !videos[m]) continue;
   const ps = parts.filter(o => videos[o] && o !== m);
