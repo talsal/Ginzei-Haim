@@ -327,7 +327,9 @@ if (previousCount > 20 && count < previousCount * 0.5) {
 const prefix = config.stripPrefix || "";
 // רווחים כפולים בכותרת (למשל "הרב יואל חקון  - ...") גרמו לקידומת לא להיחתך, ולכן לא זוהתה כפילות מול הערוץ החדש
 const ws = t => t.replace(/\s+/g, " ").trim();
-const clean = t => { const w = ws(t), pw = ws(prefix); return (pw && w.startsWith(pw) ? w.slice(pw.length) : w).trim() || t; };
+// גם הצורות "ר' יואל חקון - " ו"יואל חקון - " בראש הכותרת (בלי "הרב") נחתכות, אחרת הכותרת הישנה לא תזוהה ככפילות של הכותרת בערוץ החדש
+const rabbiPrefix = /^(?:ר['׳]|הרב|רב)?\s*יואל חקון\s*[-–]\s*/;
+const clean = t => { const w = ws(t), pw = ws(prefix); return (pw && w.startsWith(pw) ? w.slice(pw.length) : w).replace(rabbiPrefix, "").trim() || t; };
 for (const v of Object.values(videos)) v.title = clean(v.title);
 for (const p of playlists) p.name = clean(p.name);
 // ---- כפילויות בין ערוצים ----
