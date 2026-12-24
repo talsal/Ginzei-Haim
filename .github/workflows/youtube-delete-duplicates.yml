@@ -1,0 +1,28 @@
+name: מחיקת העלאות כפולות וחלקי שיעור מהערוץ של הרב
+
+# מוחק את הסרטונים ב-tools/youtube-uploader/delete-list.json אחרי בדיקות בטיחות (ראו delete-duplicates.mjs).
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "בדיקה בלבד: לא מוחק כלום"
+        type: boolean
+        default: true
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: מחיקה
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          FLAGS=""
+          [ "${{ inputs.dry_run }}" = "true" ] && FLAGS="--dry-run"
+          node tools/youtube-uploader/delete-duplicates.mjs $FLAGS | tee "$GITHUB_STEP_SUMMARY"
